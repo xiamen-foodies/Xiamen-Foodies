@@ -271,7 +271,7 @@ function render(){
 }
 
 function renderAreas(){
-  $("areas").innerHTML = '<span class="alab">📍 Area</span>' + AREAS.filter(function(a){
+  $("areas").innerHTML = AREAS.filter(function(a){
     return a.id==="all" || R.some(function(r){return districts(r).indexOf(a.id)>-1});
   }).map(function(a){
     return '<button class="chip'+(a.id===state.area?' on':'')+'" data-area="'+a.id+'">'+a.label+'</button>';
