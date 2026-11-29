@@ -41,6 +41,9 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px;
     margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.03)}
   .top{display:flex;gap:12px;align-items:flex-start}
+  .share{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--brand);font-weight:600;border-radius:999px;font-size:13px;padding:6px 11px;cursor:pointer;font-family:inherit}
+  .solo{margin:4px 14px 2px;padding:10px 12px;border-radius:12px;background:var(--brand);color:#fff;font-size:14px;display:none;align-items:center;justify-content:space-between;max-width:692px}
+  .solo button{border:0;background:#fff;color:var(--brand);font-weight:700;border-radius:999px;padding:6px 12px;font-family:inherit;cursor:pointer}
   .emoji{font-size:24px;width:44px;height:44px;flex:0 0 44px;border-radius:12px;
     background:#f6f1eb;display:flex;align-items:center;justify-content:center}
   .name{font-weight:700;font-size:17px;margin:0}
@@ -101,6 +104,7 @@
 <div class="chips" id="chips"></div>
 <div class="chips areas" id="areas"></div>
 <div class="meta"><span id="count"></span><span>Updated Nov 2026</span></div>
+<div class="solo" id="solo"><span>Shared with you 👇</span><button data-showall="1">See all places</button></div>
 <div class="notice">⚠️ Info is shared by members and may change. Please check the map or call before you go.</div>
 
 <main id="list"></main>
@@ -232,11 +236,11 @@ function statusTag(r){
 
 function card(r, i){
   var c = catById[r.cat] || CATS[0];
-  var h = '<div class="card"><div class="top"><div class="emoji">'+c.emoji+'</div><div>'
-        + '<p class="name">'+esc(r.name)+'</p><p class="cuisine">'+esc(r.cuisine)+'</p></div></div>'
+  var h = '<div class="card"><div class="top"><div class="emoji">'+c.emoji+'</div><div style="flex:1;min-width:0">'
+        + '<p class="name">'+esc(r.name)+'</p><p class="cuisine">'+esc(r.cuisine)+'</p></div><button class="share" data-share="'+R.indexOf(r)+'" aria-label="Share">↗ Share</button></div>'
         + '<div class="tags">'+statusTag(r)
         + (r.multi?'<span class="tag warn">📍 Several branches - check before going</span>':'')
-        + (r.noshop?'<span class="tag warn">📦 Pre-order via WeChat - no physical shop</span>':'')
+        + (r.noshop?'<span class="tag warn">📦 Pre-order only - no physical shop</span>':'')
         + (r.area?'<span class="tag">📍 '+esc(r.area)+'</span>':'')
         + '</div>'
         + (r.note?'<p class="info">💬 '+esc(r.note)+'</p>':'')
@@ -247,14 +251,37 @@ function card(r, i){
         + (r.noshop?'':'<button class="btn primary" data-map="'+R.indexOf(r)+'">📍 Map</button>');
   if(r.phone) h += '<button class="btn" data-call="'+esc(r.phone)+'">📞 Phone</button>';
   if(r.wechat) h += '<button class="btn" data-wx="'+esc(r.wechat)+'">💬 WeChat</button>';
+  if(r.taobao) h += '<button class="btn" data-tb="'+esc(r.taobao)+'">🛍️ Taobao</button>';
   if(r.menu) h += '<button class="btn" data-menu="'+R.indexOf(r)+'">📖 Menu</button>';
   h += '</div>';
-  if(!r.phone && !r.wechat && !r.noshop) h += '<p class="nocontact">📞 No contact yet - if you have their phone or WeChat, feel free to share it in the group 🙏</p>';
+  if(!r.phone && !r.wechat && !r.noshop && !r.taobao) h += '<p class="nocontact">📞 No contact yet - if you have their phone or WeChat, feel free to share it in the group 🙏</p>';
   h += '</div>';
   return h;
 }
 
+var SITE = "https://xiamen-foodies.github.io/Xiamen-Foodies/";
+function slug(r){
+  return (r.name.split(/[\u3400-\u9fff]/)[0].trim() || r.name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || ("r"+(function(s){var x=5381;for(var i=0;i<s.length;i++)x=((x*33)^s.charCodeAt(i))>>>0;return x.toString(36)})(r.name));
+}
+function shareText(r){
+  var t = "🍽️ "+r.name+"\n"+r.cuisine;
+  if(r.noshop) t += "\n📦 Pre-order via WeChat";
+  if(r.address) t += "\n📍 "+r.address;
+  if(r.branches) r.branches.forEach(function(b){ if(!/closed/i.test(b[0])) t += "\n📍 "+b[0]+": "+b[1]; });
+  if(r.hours) t += "\n🕘 "+r.hours;
+  if(r.wechat) t += "\n💬 WeChat: "+r.wechat;
+  if(r.phone) t += "\n📞 "+r.phone;
+  if(r.taobao) t += "\n🛍️ Taobao shop: "+r.taobao;
+  if(r.menu) t += "\n📖 Menu: "+SITE+"#"+slug(r)+"--menu";
+  t += "\n👉 "+SITE+"#"+slug(r);
+  return t;
+}
+function shareIt(r){
+  var text = shareText(r);
+  copyText(text, "Copied ✅ Paste it in any WeChat chat");
+}
 function matches(r){
+  if(state.solo) return slug(r)===state.solo;
   if(state.cat!=="all" && r.cat!==state.cat) return false;
   if(state.area!=="all" && districts(r).indexOf(state.area)<0) return false;
   if(!state.q) return true;
@@ -263,6 +290,7 @@ function matches(r){
   return state.q.toLowerCase().split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
 }
 
+function exitSolo(){ if(state.solo){ state.solo=""; $("solo").style.display="none"; } }
 function render(){
   var list = R.filter(matches).sort(function(a,b){
     return (a.status==="closed")-(b.status==="closed") || a.name.localeCompare(b.name);
@@ -287,14 +315,14 @@ function renderChips(){
   }).join("");
 }
 
-$("q").addEventListener("input", function(e){state.q=e.target.value.trim(); render()});
+$("q").addEventListener("input", function(e){exitSolo();state.q=e.target.value.trim(); render()});
 $("clear").addEventListener("click", function(){$("q").value=""; state.q=""; render(); $("q").focus()});
 $("areas").addEventListener("click", function(e){
-  var b=e.target.closest("[data-area]"); if(!b) return;
+  var b=e.target.closest("[data-area]"); if(!b) return; exitSolo();
   state.area=b.getAttribute("data-area"); renderAreas(); render();
 });
 $("chips").addEventListener("click", function(e){
-  var b=e.target.closest("[data-cat]"); if(!b) return;
+  var b=e.target.closest("[data-cat]"); if(!b) return; exitSolo();
   state.cat=b.getAttribute("data-cat"); renderChips(); renderAreas(); render();
 });
 document.addEventListener("click", function(e){
@@ -302,6 +330,9 @@ document.addEventListener("click", function(e){
   if(e.target.closest("[data-close]")){closeSheet(); return}
   var mn=e.target.closest("[data-menu]"); if(mn){openMenu(R[+mn.getAttribute("data-menu")]); return}
   if(e.target.closest("[data-mclose]")){$("menuBox").classList.remove("show"); return}
+  var tb=e.target.closest("[data-tb]"); if(tb){copyText(tb.getAttribute("data-tb"),"Copied ✅ Search \""+tb.getAttribute("data-tb")+"\" in Taobao"); return}
+  var sh=e.target.closest("[data-share]"); if(sh){shareIt(R[+sh.getAttribute("data-share")]); return}
+  if(e.target.closest("[data-showall]")){state.solo=""; $("solo").style.display="none"; try{history.replaceState(null,"",location.pathname)}catch(_){location.hash=""} render(); return}
   var cl=e.target.closest("[data-call]"); if(cl){var num=cl.getAttribute("data-call");
     copyText(num,"Phone number copied: "+num); return}
   var cp=e.target.closest("[data-copy]"); if(cp){copyText(cp.getAttribute("data-copy"),"Address copied ✅"); return}
@@ -310,6 +341,13 @@ document.addEventListener("click", function(e){
 });
 $("fab").addEventListener("click", openForm);
 
+(function(){
+  var hsh = decodeURIComponent((location.hash||"").replace(/^#/,""));
+  var wantMenu = /--menu$/.test(hsh); hsh = hsh.replace(/--menu$/,"");
+  var hit = R.filter(function(r){return slug(r)===hsh})[0];
+  if(hit){ state.solo=hsh; $("solo").style.display="flex";
+    if(wantMenu && hit.menu) setTimeout(function(){ openMenu(hit); },300); }
+})();
 renderChips(); renderAreas(); render();
 </script>
 </body>
