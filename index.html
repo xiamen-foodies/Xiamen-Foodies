@@ -86,6 +86,17 @@
     padding:14px;border-radius:12px;margin:8px 0;font-size:16px;font-weight:600;text-align:center}
   .sheet-cancel{width:100%;border:0;background:#f3ece4;color:var(--muted);padding:13px;border-radius:12px;
     font-size:15px;margin-top:6px;font-family:inherit;cursor:pointer}
+  .gal{position:fixed;inset:0;background:#111;display:none;flex-direction:column;z-index:30}
+  .gal.show{display:flex}
+  .gbar{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:15px}
+  .gbar button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-family:inherit}
+  .gtrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .gtrack::-webkit-scrollbar{display:none}
+  .gslide{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center}
+  .gslide img{max-width:100%;max-height:100%;object-fit:contain}
+  .gnav{display:flex;justify-content:space-between;align-items:center;padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
+  .gnav button{border:0;background:#fff;color:#1c1a17;border-radius:999px;width:48px;height:48px;font-size:24px}
+  .gdots{display:flex;gap:7px}.gdot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}.gdot.on{background:var(--brand)}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 0}
 </style>
 </head>
@@ -112,6 +123,12 @@
 
 <button class="fab" id="fab">➕ Add a place / Report closed</button>
 <div class="toast" id="toast"></div>
+
+<div class="gal" id="gal">
+  <div class="gbar"><span><b id="galTitle"></b> · <span id="galCount"></span></span><button data-gclose="1">✕ Close</button></div>
+  <div class="gtrack" id="galTrack"></div>
+  <div class="gnav"><button data-gprev="1">‹</button><div class="gdots" id="galDots"></div><button data-gnext="1">›</button></div>
+</div>
 
 <div class="sheet" id="menuBox">
   <div class="sheet-bg" data-mclose="1"></div>
@@ -219,6 +236,7 @@ function openMapSheet(r){
   $("sheet").classList.add("show");
 }
 function openMenu(r){
+  if(Array.isArray(r.menu)) return openGallery(r);
   $("menuTitle").textContent="📖 "+r.name;
   $("menuImg").src=r.menu;
   $("menuSub").innerHTML = r.menuPhoto ? "Example menu - message them on WeChat to order" : "In WeChat: long-press the code → <b>识别图中二维码 / Scan QR code in image</b> to see the menu";
@@ -226,6 +244,16 @@ function openMenu(r){
   $("menuImg").style.maxWidth = r.menuPhoto ? "none" : "320px";
   $("menuBox").classList.add("show");
 }
+function openGallery(r){
+  var g=$("gal"), t=$("galTrack");
+  t.innerHTML=r.menu.map(function(src,i){return '<div class="gslide"><img src="'+src+'" alt="Menu page '+(i+1)+'"></div>'}).join("");
+  $("galDots").innerHTML=r.menu.map(function(){return '<span class="gdot"></span>'}).join("");
+  $("galTitle").textContent=r.name;
+  g.classList.add("show"); t.scrollLeft=0; galUpd();
+}
+function galCur(){var t=$("galTrack");return Math.round(t.scrollLeft/t.clientWidth)}
+function galUpd(){var c=galCur(),d=$("galDots").children;$("galCount").textContent=(c+1)+" / "+d.length;for(var i=0;i<d.length;i++)d[i].className="gdot"+(i===c?" on":"")}
+function galGo(i){var t=$("galTrack"),n=t.children.length;i=Math.max(0,Math.min(n-1,i));t.scrollTo({left:i*t.clientWidth,behavior:"smooth"})}
 function closeSheet(){ $("sheet").classList.remove("show"); }
 
 function statusTag(r){
@@ -252,7 +280,7 @@ function card(r, i){
   if(r.phone) h += '<button class="btn" data-call="'+esc(r.phone)+'">📞 Phone</button>';
   if(r.wechat) h += '<button class="btn" data-wx="'+esc(r.wechat)+'">💬 WeChat</button>';
   if(r.taobao) h += '<button class="btn" data-tb="'+esc(r.taobao)+'">🛍️ Taobao</button>';
-  if(r.menu) h += '<button class="btn" data-menu="'+R.indexOf(r)+'">📖 Menu</button>';
+  if(r.menu) h += '<button class="btn" data-menu="'+R.indexOf(r)+'">📖 Menu'+(Array.isArray(r.menu)?' ('+r.menu.length+')':'')+'</button>';
   h += '</div>';
   if(!r.phone && !r.wechat && !r.noshop && !r.taobao) h += '<p class="nocontact">📞 No contact yet - if you have their phone or WeChat, feel free to share it in the group 🙏</p>';
   h += '</div>';
@@ -331,6 +359,9 @@ document.addEventListener("click", function(e){
   var mn=e.target.closest("[data-menu]"); if(mn){openMenu(R[+mn.getAttribute("data-menu")]); return}
   if(e.target.closest("[data-mclose]")){$("menuBox").classList.remove("show"); return}
   var tb=e.target.closest("[data-tb]"); if(tb){copyText(tb.getAttribute("data-tb"),"Copied ✅ Search \""+tb.getAttribute("data-tb")+"\" in Taobao"); return}
+  if(e.target.closest("[data-gclose]")){$("gal").classList.remove("show"); return}
+  if(e.target.closest("[data-gprev]")){galGo(galCur()-1); return}
+  if(e.target.closest("[data-gnext]")){galGo(galCur()+1); return}
   var sh=e.target.closest("[data-share]"); if(sh){shareIt(R[+sh.getAttribute("data-share")]); return}
   if(e.target.closest("[data-showall]")){state.solo=""; $("solo").style.display="none"; try{history.replaceState(null,"",location.pathname)}catch(_){location.hash=""} render(); return}
   var cl=e.target.closest("[data-call]"); if(cl){var num=cl.getAttribute("data-call");
@@ -348,6 +379,7 @@ $("fab").addEventListener("click", openForm);
   if(hit){ state.solo=hsh; $("solo").style.display="flex";
     if(wantMenu && hit.menu) setTimeout(function(){ openMenu(hit); },300); }
 })();
+$("galTrack").addEventListener("scroll",galUpd);
 renderChips(); renderAreas(); render();
 </script>
 </body>
