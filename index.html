@@ -244,10 +244,11 @@ function openMenu(r){
   $("menuImg").style.maxWidth = r.menuPhoto ? "none" : "320px";
   $("menuBox").classList.add("show");
 }
-function openGallery(r){
+function openGallery(r, list){
+  list = list || r.menu;
   var g=$("gal"), t=$("galTrack");
-  t.innerHTML=r.menu.map(function(src,i){return '<div class="gslide"><img src="'+src+'" alt="Menu page '+(i+1)+'"></div>'}).join("");
-  $("galDots").innerHTML=r.menu.map(function(){return '<span class="gdot"></span>'}).join("");
+  t.innerHTML=list.map(function(src,i){return '<div class="gslide"><img src="'+src+'" alt="Menu page '+(i+1)+'"></div>'}).join("");
+  $("galDots").innerHTML=list.map(function(){return '<span class="gdot"></span>'}).join("");
   $("galTitle").textContent=r.name;
   g.classList.add("show"); t.scrollLeft=0; galUpd();
 }
@@ -280,6 +281,7 @@ function card(r, i){
   if(r.phone) h += '<button class="btn" data-call="'+esc(r.phone)+'">📞 Phone</button>';
   if(r.wechat) h += '<button class="btn" data-wx="'+esc(r.wechat)+'">💬 WeChat</button>';
   if(r.taobao) h += '<button class="btn" data-tb="'+esc(r.taobao)+'">🛍️ Taobao</button>';
+  if(r.photos) h += '<button class="btn" data-photos="'+R.indexOf(r)+'">📷 Photos</button>';
   if(r.menu) h += '<button class="btn" data-menu="'+R.indexOf(r)+'">📖 Menu'+(Array.isArray(r.menu)?' ('+r.menu.length+')':'')+'</button>';
   h += '</div>';
   if(!r.phone && !r.wechat && !r.noshop && !r.taobao) h += '<p class="nocontact">📞 No contact yet - if you have their phone or WeChat, feel free to share it in the group 🙏</p>';
@@ -300,8 +302,8 @@ function shareText(r){
   if(r.wechat) t += "\n💬 WeChat: "+r.wechat;
   if(r.phone) t += "\n📞 "+r.phone;
   if(r.taobao) t += "\n🛍️ Taobao shop: "+r.taobao;
-  if(r.menu) t += "\n📖 Menu: "+SITE+"#"+slug(r)+"--menu";
-  t += "\n👉 "+SITE+"#"+slug(r);
+  t += "\n\n👉 Map & details:\n"+SITE+"#"+slug(r);
+  if(r.menu) t += "\n\n📖 Menu:\n"+SITE+"#"+slug(r)+"--menu";
   return t;
 }
 function shareIt(r){
@@ -359,6 +361,7 @@ document.addEventListener("click", function(e){
   var mn=e.target.closest("[data-menu]"); if(mn){openMenu(R[+mn.getAttribute("data-menu")]); return}
   if(e.target.closest("[data-mclose]")){$("menuBox").classList.remove("show"); return}
   var tb=e.target.closest("[data-tb]"); if(tb){copyText(tb.getAttribute("data-tb"),"Copied ✅ Search \""+tb.getAttribute("data-tb")+"\" in Taobao"); return}
+  var ph=e.target.closest("[data-photos]"); if(ph){var pr=R[+ph.getAttribute("data-photos")]; openGallery(pr, pr.photos); return}
   if(e.target.closest("[data-gclose]")){$("gal").classList.remove("show"); return}
   if(e.target.closest("[data-gprev]")){galGo(galCur()-1); return}
   if(e.target.closest("[data-gnext]")){galGo(galCur()+1); return}
