@@ -379,17 +379,8 @@ $("fab").addEventListener("click", openForm);
 
 /* ===== MENUS & PHOTOS load after the list ===== */
 var mediaReady=false, mediaWait=[];
-function waitMedia(fn){ if(mediaReady) return fn(); mediaWait.push(fn); toast("Loading… one moment ⏳"); }
-(function(){
-  var s=document.createElement("script");
-  s.src="media.js?t="+Math.floor(Date.now()/600000);
-  s.onload=function(){
-    if(window.MEDIA) R.forEach(function(r){var m=MEDIA[r.name]; if(m){ if(m.menu) r.menu=m.menu; if(m.photos) r.photos=m.photos; }});
-    mediaReady=true; var w=mediaWait; mediaWait=[]; w.forEach(function(f){f()});
-  };
-  s.onerror=function(){ if(mediaWait.length) toast("Menu didn't load - check your connection and try again"); mediaWait=[]; };
-  document.body.appendChild(s);
-})();
+function waitMedia(fn){ return fn(); mediaWait.push(fn); toast("Loading… one moment ⏳"); }
+
 
 (function(){
   var hsh = decodeURIComponent((location.hash||"").replace(/^#/,""));
