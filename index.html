@@ -150,8 +150,9 @@
   </div>
 </div>
 
-<script src="restaurants.js"></script>
+<script>document.write('<script src="restaurants.js?t='+Math.floor(Date.now()/600000)+'"><\/script>');</script>
 <script>
+if(typeof R==="undefined"){ document.addEventListener("DOMContentLoaded",function(){ var b=document.createElement("div"); b.style.cssText="margin:30px 20px;padding:18px;border-radius:14px;background:#fff;text-align:center;font-size:16px"; b.innerHTML="The list didn't load 😕<br><br><button onclick='location.reload()' style='padding:10px 18px;border:0;border-radius:20px;background:#e8562a;color:#fff;font-size:16px'>Tap to reload</button>"; document.body.insertBefore(b, document.body.children[1]||null); }); throw new Error("no data"); }
 /* ===== SETTINGS ===== */
 // Paste your free form link here (腾讯问卷 / 金数据) when it's ready:
 var FORM_URL = "";
@@ -236,6 +237,7 @@ function openMapSheet(r){
   $("sheet").classList.add("show");
 }
 function openMenu(r){
+  if(typeof r.menu==="number"){ waitMedia(function(){openMenu(r)}); return }
   if(Array.isArray(r.menu)) return openGallery(r);
   $("menuTitle").textContent="📖 "+r.name;
   $("menuImg").src=r.menu;
@@ -282,7 +284,7 @@ function card(r, i){
   if(r.wechat) h += '<button class="btn" data-wx="'+esc(r.wechat)+'">💬 WeChat</button>';
   if(r.taobao) h += '<button class="btn" data-tb="'+esc(r.taobao)+'">🛍️ Taobao</button>';
   if(r.photos) h += '<button class="btn" data-photos="'+R.indexOf(r)+'">📷 Photos</button>';
-  if(r.menu) h += '<button class="btn" data-menu="'+R.indexOf(r)+'">📖 Menu'+(Array.isArray(r.menu)?' ('+r.menu.length+')':'')+'</button>';
+  if(r.menu) h += '<button class="btn" data-menu="'+R.indexOf(r)+'">📖 Menu'+(Array.isArray(r.menu)?' ('+r.menu.length+')':(r.menu>1?' ('+r.menu+')':''))+'</button>';
   h += '</div>';
   if(!r.phone && !r.wechat && !r.noshop && !r.taobao) h += '<p class="nocontact">📞 No contact yet - if you have their phone or WeChat, feel free to share it in the group 🙏</p>';
   h += '</div>';
@@ -361,7 +363,7 @@ document.addEventListener("click", function(e){
   var mn=e.target.closest("[data-menu]"); if(mn){openMenu(R[+mn.getAttribute("data-menu")]); return}
   if(e.target.closest("[data-mclose]")){$("menuBox").classList.remove("show"); return}
   var tb=e.target.closest("[data-tb]"); if(tb){copyText(tb.getAttribute("data-tb"),"Copied ✅ Search \""+tb.getAttribute("data-tb")+"\" in Taobao"); return}
-  var ph=e.target.closest("[data-photos]"); if(ph){var pr=R[+ph.getAttribute("data-photos")]; openGallery(pr, pr.photos); return}
+  var ph=e.target.closest("[data-photos]"); if(ph){var pr=R[+ph.getAttribute("data-photos")]; if(typeof pr.photos==="number"){waitMedia(function(){openGallery(pr, pr.photos)})}else openGallery(pr, pr.photos); return}
   if(e.target.closest("[data-gclose]")){$("gal").classList.remove("show"); return}
   if(e.target.closest("[data-gprev]")){galGo(galCur()-1); return}
   if(e.target.closest("[data-gnext]")){galGo(galCur()+1); return}
@@ -374,6 +376,20 @@ document.addEventListener("click", function(e){
   if(e.target.closest("[data-form]")) openForm();
 });
 $("fab").addEventListener("click", openForm);
+
+/* ===== MENUS & PHOTOS load after the list ===== */
+var mediaReady=false, mediaWait=[];
+function waitMedia(fn){ if(mediaReady) return fn(); mediaWait.push(fn); toast("Loading… one moment ⏳"); }
+(function(){
+  var s=document.createElement("script");
+  s.src="media.js?t="+Math.floor(Date.now()/600000);
+  s.onload=function(){
+    if(window.MEDIA) R.forEach(function(r){var m=MEDIA[r.name]; if(m){ if(m.menu) r.menu=m.menu; if(m.photos) r.photos=m.photos; }});
+    mediaReady=true; var w=mediaWait; mediaWait=[]; w.forEach(function(f){f()});
+  };
+  s.onerror=function(){ if(mediaWait.length) toast("Menu didn't load - check your connection and try again"); mediaWait=[]; };
+  document.body.appendChild(s);
+})();
 
 (function(){
   var hsh = decodeURIComponent((location.hash||"").replace(/^#/,""));
